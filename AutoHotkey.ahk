@@ -1,4 +1,4 @@
-﻿; IMPORTANT INFO ABOUT GETTING STARTED: Lines that start with a
+; IMPORTANT INFO ABOUT GETTING STARTED: Lines that start with a
 ; semicolon, such as this one, are comments.  They are not executed.
 
 ; This script has a special filename and path because it is automatically
@@ -121,9 +121,6 @@ MaximizeWindowHeight() {
     newH := workHeight
     WinMove, ahk_id %hwnd%, , x, newY, w, newH
 }
-
-
-
 ;----------------------------
 
 
@@ -148,7 +145,6 @@ Return
 
 acc_key := "Alt"
 
-
 ;----------------------------
 ;F13 [jilk] Cursor
 ;----------------------------
@@ -166,11 +162,10 @@ F13 & k::Down
 
 F13 & u::PgUp
 F13 & h::PgDn
-;F13 & o::PgUp
-;F13 & p::PgDn
 
 F13 & o::BS
 F13 & p::DEL
+
 F13 & BS::
 	SetKeyDelay -1
 	Send, {Del}
@@ -279,7 +274,7 @@ F13 & Space::F15
 
 
 ;----------------------------
-;F14 [p;l'] Cursor
+;F14 [lp';] Cursor
 ;----------------------------
 #If GetKeyState(acc_key)
  F14 & l::Send {Blind}{Alt up}{Home}{Alt down}
@@ -293,12 +288,18 @@ F14 & l::Left
 F14 & p::Up
 F14 & vkDE::Right
 F14 & vkBA::Down
+
+F14 & o::PgUp
+F14 & k::PgDn
+
 F14 & [::BS
 F14 & ]::DEL
+
 F14 & BS::
 	SetKeyDelay -1
 	Send, {Del}
 	return
+
 
 ;OneNote
 SetTitleMatchMode,2
@@ -328,12 +329,18 @@ sc79 & l::Left
 sc79 & p::Up
 sc79 & vkDE::Right
 sc79 & vkBA::Down
+
+sc79 & o::PgUp
+sc79 & k::PgDn
+
 sc79 & [::BS
 sc79 & ]::DEL
+
 sc79 & BS::
 	SetKeyDelay -1
 	Send, {Del}
 	return
+
 
 ;OneNote
 SetTitleMatchMode,2
@@ -363,10 +370,33 @@ vkEB & i::Up
 vkEB & l::Right
 vkEB & k::Down
 
+vkEB & u::PgUp
+vkEB & h::PgDn
+
 vkEB & o::BS
 vkEB & p::DEL
+
+vkEB & BS::
+	SetKeyDelay -1
+	Send, {Del}
+	return
+
 vkEB & vkBA::Enter
+
+;OneNote
+SetTitleMatchMode,2
+#IfWinActive, ahk_class Framework::CFrame
+ vkEB & p::
+	Gosub, OnenoteArrowUp
+        return
+ vkEB & vkBA::
+	Gosub, OnenoteArrowDown
+	return
+#IfWinActive
 ;----------------------------
+
+
+
 
 ;----------------------------
 ;無変換 Window操作
