@@ -1,26 +1,6 @@
 ; IMPORTANT INFO ABOUT GETTING STARTED: Lines that start with a
 ; semicolon, such as this one, are comments.  They are not executed.
 
-; This script has a special filename and path because it is automatically
-; launched when you run the program directly.  Also, any text file whose
-; name ends in .ahk is associated with the program, which means that it
-; can be launched simply by double-clicking it.  You can have as many .ahk
-; files as you want, located in any folder.  You can also run more than
-; one ahk file simultaneously and each will get its own tray icon.
-
-; SAMPLE HOTKEYS: Below are two sample hotkeys.  The first is Win+Z and it
-; launches a web site in the default browser.  The second is Control+Alt+N
-; and it launches a new Notepad window (or activates an existing one).  To
-; try out these hotkeys, run AutoHotkey again, which will load this file.
-
-
-; Note: From now on whenever you run AutoHotkey directly, this script
-; will be loaded.  So feel free to customize it to suit your needs.
-
-; Please read the QUICK-START TUTORIAL near the top of the help file.
-; It explains how to perform common automation tasks such as sending
-; keystrokes and mouse clicks.  It also explains more about hotkeys.
-
 ;+ 	Shift
 ;^ 	Control
 ;! 	Alt
@@ -40,16 +20,34 @@
 ; ウィンドウを左端 <-> 中央 に移動
 ;----------------------------
 WindowMoveLeft:
-    SysGet, ScreenWidth, 16
+    WinGet, hwnd, ID, A
+
+    hMonitor := DllCall("MonitorFromWindow","Ptr",hwnd,"UInt",2,"Ptr")
+    VarSetCapacity(mi,40)
+    NumPut(40,mi,0,"UInt")
+    DllCall("GetMonitorInfo","Ptr",hMonitor,"Ptr",&mi)
+
+    workLeft := NumGet(mi,20,"Int")
+    workRight := NumGet(mi,28,"Int")
+
+    ScreenWidth := workRight-workLeft
+
     WinGetPos, x, y, w, h, A
 
-    CenterX := (ScreenWidth - w) // 2
+    ; Use the visible frame to align windows without gaps.
+    if (GetWindowVisibleFrame(hwnd, frameLeft, frameTop, frameRight, frameBottom)) {
+        leftOffset := frameLeft - x
+        visibleWidth := frameRight - frameLeft
+    } else {
+        leftOffset := 0
+        visibleWidth := w
+    }
+
+    CenterX := workLeft + (ScreenWidth - visibleWidth) // 2 - leftOffset
 
     if (x <= CenterX) {
-        ; 中央より左 または 中央 → 左端へ
-        NewX := 0
+        NewX := workLeft - leftOffset
     } else {
-        ; 中央より右 → 中央へ
         NewX := CenterX
     }
 
@@ -61,17 +59,35 @@ Return
 ; ウィンドウを右端 <-> 中央 に移動
 ;----------------------------
 WindowMoveRight:
-    SysGet, ScreenWidth, 16
+    WinGet, hwnd, ID, A
+
+    hMonitor := DllCall("MonitorFromWindow","Ptr",hwnd,"UInt",2,"Ptr")
+    VarSetCapacity(mi,40)
+    NumPut(40,mi,0,"UInt")
+    DllCall("GetMonitorInfo","Ptr",hMonitor,"Ptr",&mi)
+
+    workLeft := NumGet(mi,20,"Int")
+    workRight := NumGet(mi,28,"Int")
+
+    ScreenWidth := workRight-workLeft
+
     WinGetPos, x, y, w, h, A
 
-    CenterX := (ScreenWidth - w) // 2
-    RightX := ScreenWidth - w
+    ; Use the visible frame to align windows without gaps.
+    if (GetWindowVisibleFrame(hwnd, frameLeft, frameTop, frameRight, frameBottom)) {
+        leftOffset := frameLeft - x
+        visibleWidth := frameRight - frameLeft
+    } else {
+        leftOffset := 0
+        visibleWidth := w
+    }
+
+    CenterX := workLeft + (ScreenWidth - visibleWidth) // 2 - leftOffset
+    RightX := workRight - visibleWidth - leftOffset
 
     if (x < CenterX) {
-        ; 中央より左 → 中央へ
         NewX := CenterX
     } else {
-        ; 中央 または 中央より右 → 右端へ
         NewX := RightX
     }
 
@@ -103,6 +119,18 @@ MaximizeWindowHeight() {
 
     ; 現在のウィンドウ位置／サイズ
     WinGetPos, x, y, w, h, ahk_id %hwnd%
+    frameOk := GetWindowVisibleFrame(hwnd, frameLeft, frameTop, frameRight, frameBottom)
+    if (frameOk) {
+        topOffset := frameTop - y
+        bottomOffset := (y + h) - frameBottom
+        visibleY := frameTop
+        visibleH := frameBottom - frameTop
+    } else {
+        topOffset := 0
+        bottomOffset := 0
+        visibleY := y
+        visibleH := h
+    }
 
     ; --- ① 通常状態 以外（最大化済みや最小化済み含む）は必ず Restore → 縦だけ最大化状態へ ---
     if (state != 0) {
@@ -111,15 +139,27 @@ MaximizeWindowHeight() {
     }
 
     ; --- ② 「縦だけ最大化済み」なら完全最大化 ---
-    if (y = workTop && h = workHeight) {
+    if (visibleY = workTop && visibleH = workHeight) {
         WinMaximize, ahk_id %hwnd%
         return
     }
 
     ; --- ③ 通常状態なら「縦だけ最大化」 ---
-    newY := workTop
-    newH := workHeight
+    newY := workTop - topOffset
+    newH := workHeight + topOffset + bottomOffset
     WinMove, ahk_id %hwnd%, , x, newY, w, newH
+}
+
+GetWindowVisibleFrame(hwnd, ByRef left, ByRef top, ByRef right, ByRef bottom) {
+    VarSetCapacity(rect, 16, 0)
+    if (DllCall("dwmapi\DwmGetWindowAttribute", "Ptr", hwnd, "UInt", 9, "Ptr", &rect, "UInt", 16, "Int") != 0)
+        return false
+
+    left   := NumGet(rect, 0, "Int")
+    top    := NumGet(rect, 4, "Int")
+    right  := NumGet(rect, 8, "Int")
+    bottom := NumGet(rect, 12, "Int")
+    return true
 }
 ;----------------------------
 
@@ -128,17 +168,17 @@ MaximizeWindowHeight() {
 ;Onenote Arrow Up
 ;----------------------------
 OnenoteArrowUp:
-    DllCall("keybd_event", "UChar", 0x26, "UChar", 0, "UInt", 0, "UInt", 0)  ; Upキー押下
-    DllCall("keybd_event", "UChar", 0x26, "UChar", 0, "UInt", 2, "UInt", 0)  ; Upキー解放
+    DllCall("keybd_event", "UChar", 0x26, "UChar", 0, "UInt", 0, "UInt", 0)
+    DllCall("keybd_event", "UChar", 0x26, "UChar", 0, "UInt", 2, "UInt", 0)
 Return
-;----------------------------
+
 
 ;----------------------------
 ;Onenote Arrow Down
 ;----------------------------
 OnenoteArrowDown:
-    DllCall("keybd_event", "UChar", 0x28, "UChar", 0, "UInt", 0, "UInt", 0)  ; Downキー押下
-    DllCall("keybd_event", "UChar", 0x28, "UChar", 0, "UInt", 2, "UInt", 0)  ; Downキー解放
+    DllCall("keybd_event", "UChar", 0x28, "UChar", 0, "UInt", 0, "UInt", 0)
+    DllCall("keybd_event", "UChar", 0x28, "UChar", 0, "UInt", 2, "UInt", 0)
 Return
 ;----------------------------
 
@@ -148,6 +188,18 @@ acc_key := "Alt"
 ;----------------------------
 ;F13 [jilk] Cursor
 ;----------------------------
+
+F13 & j::Left
+F13 & i::Up
+F13 & l::Right
+F13 & k::Down
+
+F13 & h::Home
+F13 & vkBA::End
+
+F13 & u::PgUp
+F13 & o::PgDn
+
 #If GetKeyState(acc_key, "P")
  F13 & j::Send {Blind}{Alt up}{Home}{Alt down}
  F13 & i::Send {Blind}{Alt up}{PgUp}{Alt down}
@@ -155,16 +207,8 @@ acc_key := "Alt"
  F13 & k::Send {Blind}{Alt up}{PgDn}{Alt down}
 #IF          
 
-F13 & j::Left
-F13 & i::Up
-F13 & l::Right
-F13 & k::Down
-
-F13 & u::PgUp
-F13 & h::PgDn
-
-F13 & o::BS
-F13 & p::DEL
+F13 & p::BS
+F13 & [::DEL
 
 F13 & BS::
 	SetKeyDelay -1
@@ -182,10 +226,6 @@ SetTitleMatchMode,2
 	GOsub, OnenoteArrowDown
 	return
 #IfWinActive
-
-;----------------------------
-
-
 
 
 ;----------------------------
@@ -217,51 +257,53 @@ F13 & Tab::
 	Send, #{Tab}
 	return
 
-;F13 & Up::
-;	SetKeyDelay -1
-;	Send, #{Up}
-;	return
-
 F13 & Up::
 	SetKeyDelay -1
 	MaximizeWindowHeight()
 	return
+
 F13 & Down::
 	SetKeyDelay -1
 	Send, #{Down}
 	return
+
 F13 & Left::
 	Gosub, WindowMoveLeft
 	return
+
 F13 & Right::
 	Gosub, WindowMoveRight
 	return
 
+
 #If GetKeyState("Shift")
+
  F13 & s::
 	SetKeyDelay -1
 	Send, +#s
 	return
 
- ;shift+#+arrow
  F13 & Left::
 	SetKeyDelay -1
 	Send, +#{Left}
 	return
+
  F13 & Right::
 	SetKeyDelay -1
 	Send, +#{Right}
 	return
+
  F13 & Up::
 	SetKeyDelay -1
 	Send, +#{Up}
 	return
+
  F13 & Down::
 	SetKeyDelay -1
 	Send, +#{Down}
 	return
+
 #IF
-;----------------------------
 
 
 ;----------------------------
@@ -270,146 +312,6 @@ F13 & Right::
 F13 & Space::F15
 	return
 
-;----------------------------
-
-
-;----------------------------
-;F14 [lp';] Cursor
-;----------------------------
-#If GetKeyState(acc_key)
- F14 & l::Send {Blind}{Alt up}{Home}{Alt down}
- F14 & p::Send {Blind}{Alt up}{PgUp}{Alt down}
- F14 & vkDE::Send {Blind}{Alt up}{End}{Alt down}
- F14 & vkBA::Send {Blind}{Alt up}{PgDn}{Alt down}
- return
-#IF
-
-F14 & l::Left
-F14 & p::Up
-F14 & vkDE::Right
-F14 & vkBA::Down
-
-F14 & o::PgUp
-F14 & k::PgDn
-
-F14 & [::BS
-F14 & ]::DEL
-
-F14 & BS::
-	SetKeyDelay -1
-	Send, {Del}
-	return
-
-
-;OneNote
-SetTitleMatchMode,2
-#IfWinActive, ahk_class Framework::CFrame
- F14 & p::
-	Gosub, OnenoteArrowUp
-	return
-
- F14 & vkBA::
-	Gosub, OnenoteArrowDown
-    	return
-#IfWinActive
-;----------------------------
-
-;----------------------------
-;変換 [lp';] Cursor
-;----------------------------
-#If GetKeyState(acc_key)
- sc79 & l::Send {Blind}{Alt up}{Home}{Alt down}
- sc79 & p::Send {Blind}{Alt up}{PgUp}{Alt down}
- sc79 & vkDE::Send {Blind}{Alt up}{End}{Alt down}
- sc79 & vkBA::Send {Blind}{Alt up}{PgDn}{Alt down}
- return
-#IF
-
-sc79 & l::Left
-sc79 & p::Up
-sc79 & vkDE::Right
-sc79 & vkBA::Down
-
-sc79 & o::PgUp
-sc79 & k::PgDn
-
-sc79 & [::BS
-sc79 & ]::DEL
-
-sc79 & BS::
-	SetKeyDelay -1
-	Send, {Del}
-	return
-
-
-;OneNote
-SetTitleMatchMode,2
-#IfWinActive, ahk_class Framework::CFrame
- sc79 & p::
-	Gosub, OnenoteArrowUp
-        return
- sc79 & vkBA::
-	Gosub, OnenoteArrowDown
-	return
-#IfWinActive
-;----------------------------
- 
-;----------------------------
-;無変換 [ikjl] Cursor
-;----------------------------
-#If GetKeyState(acc_key)
- vkEB & j::Send {Blind}{Alt up}{Home}{Alt down}
- vkEB & i::Send {Blind}{Alt up}{PgUp}{Alt down}
- vkEB & l::Send {Blind}{Alt up}{End}{Alt down}
- vkEB & k::Send {Blind}{Alt up}{PgDn}{Alt down}
- return
-#IF
-
-vkEB & j::Left
-vkEB & i::Up
-vkEB & l::Right
-vkEB & k::Down
-
-vkEB & u::PgUp
-vkEB & h::PgDn
-
-vkEB & o::BS
-vkEB & p::DEL
-
-vkEB & BS::
-	SetKeyDelay -1
-	Send, {Del}
-	return
-
-vkEB & vkBA::Enter
-
-;OneNote
-SetTitleMatchMode,2
-#IfWinActive, ahk_class Framework::CFrame
- vkEB & p::
-	Gosub, OnenoteArrowUp
-        return
- vkEB & vkBA::
-	Gosub, OnenoteArrowDown
-	return
-#IfWinActive
-;----------------------------
-
-
-
-
-;----------------------------
-;無変換 Window操作
-;----------------------------
-vkEB & Left::
-	SetKeyDelay -1
-	WinMaximize, A
-	return
-vkEB & Right::
-	SetKeyDelay -1
-	PostMessage, 274, 61472, 0, , A ;最小化
-	return
-;----------------------------
 
 ;----------------------------
 ;BS Delete
@@ -435,4 +337,6 @@ return
 #F10::
 	MaximizeWindowHeight()
 return
-;----------------------------
+
+#F7::WinClose,A
+Return
