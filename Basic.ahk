@@ -1,3 +1,5 @@
+#Include IME.ahk
+
 ; IMPORTANT INFO ABOUT GETTING STARTED: Lines that start with a
 ; semicolon, such as this one, are comments.  They are not executed.
 
@@ -50,6 +52,42 @@ F13 & BS::
 ;----------------------------
 
 
+
+;----------------------------
+; 無変換 + [jilk] カーソル
+;----------------------------
+vkEB & j::Left
+vkEB & i::Up
+vkEB & l::Right
+vkEB & k::Down
+
+#If GetKeyState(acc_key)
+ vkEB & j::Send {Blind}{Alt up}{Home}{Alt down}
+ vkEB & i::Send {Blind}{Alt up}{PgUp}{Alt down}
+ vkEB & l::Send {Blind}{Alt up}{End}{Alt down}
+ vkEB & k::Send {Blind}{Alt up}{PgDn}{Alt down}
+ return
+#IF
+
+vkEB & h::Home
+vkEB & vkBA::End
+
+vkEB & u::PgUp
+vkEB & o::PgDn
+
+vkEB & p::BS
+vkEB & [::DEL
+
+vkEB & BS::
+	SetKeyDelay -1
+	Send, {Del}
+	return
+
+vkEB & vkDE::Enter
+;----------------------------
+
+
+
 ;----------------------------
 ;F14 + [lp';] Cursor
 ;----------------------------
@@ -98,6 +136,8 @@ sc79 & vkBA::Down
  return
 #IF
 
+sc79 & k::Home
+sc79 & vkDC::End
 
 sc79 & o::PgUp
 sc79 & [::PgDn
@@ -111,39 +151,6 @@ sc79 & BS::
 	return
 ;----------------------------
 
-
-;----------------------------
-; 無変換 + [jilk] カーソル
-;----------------------------
-vkEB & j::Left
-vkEB & i::Up
-vkEB & l::Right
-vkEB & k::Down
-
-#If GetKeyState(acc_key)
- vkEB & j::Send {Blind}{Alt up}{Home}{Alt down}
- vkEB & i::Send {Blind}{Alt up}{PgUp}{Alt down}
- vkEB & l::Send {Blind}{Alt up}{End}{Alt down}
- vkEB & k::Send {Blind}{Alt up}{PgDn}{Alt down}
- return
-#IF
-
-vkEB & h::Home
-vkEB & vkBA::End
-
-vkEB & u::PgUp
-vkEB & o::PgDn
-
-vkEB & p::BS
-vkEB & [::DEL
-
-vkEB & BS::
-	SetKeyDelay -1
-	Send, {Del}
-	return
-
-vkEB & vkDE::Enter
-;----------------------------
 
 
 ;----------------------------
@@ -160,6 +167,11 @@ SHIFT & BS::
 ;F13 IME
 ;----------------------------
 F13 & Space::F15
+	return
+
+; Toggle IME with F15.
+F15::
+	IME_SET(!IME_GET())
 	return
 ;----------------------------
 
