@@ -72,9 +72,9 @@ vkEB & k::Down
 vkEB & h::Home
 vkEB & vkBA::End
 
+
 vkEB & u::PgUp
 vkEB & o::PgDn
-
 vkEB & p::BS
 vkEB & [::DEL
 
